@@ -1,45 +1,55 @@
 import { useEffect, useState } from "react";
-import { Game, GamesResponse } from "../models/game.model";
+import { Game, GamesResponse, Platform } from "../models/game.model";
+import { getGames } from "../services/games.service";
+import PlatformList from "./PlatformList";
+import MetacriticScore from "./MetacriticScore";
 
 function ListGroup() {
   const [items, setItems] = useState<Game[]>([]);
 
   useEffect(() => {
-    async function getGames() {
-      const API_KEY = "ea729aedb2094d0e989a7f509febf74e";
+    const fetchData = async () => {
+      try {
+        const games = await getGames();
 
-      const response = await fetch(
-        `https://api.rawg.io/api/games?key=${API_KEY}`,
-        { method: "GET" }
-      );
-      const result = (await response.json()) as GamesResponse;
-      console.log(result);
-      setItems(result.results);
-    }
+        if (games.length > 0) {
+          setItems(games);
+        }
+      } catch (error) {
+        console.error(`There was error while getting games: ${error}`);
+      }
+    };
 
-    if (items.length === 0) {
-      getGames();
-    }
+    fetchData();
   }, []);
 
   return (
     <>
-      <ul className="border-t-2 border-solid border-slate-700 rounded ">
+      <ul className="rounded-md flex flex-row w-full flex-wrap gap-6">
         {items.length === 0 && <p className="text-red-900">No items found</p>}
         {items.map((item, index) => {
           return (
             <li
               key={item.slug}
-              className={
-                (index % 2 === 0 ? "bg-slate-900" : "bg-slate-800") +
-                " p-2 rounded border-2 border-t-0 border-solid border-slate-700"
-              }>
+              className="w-72 rounded-md border-b-2 border-solid border-zinc-700 bg-zinc-800 flex flex-col">
               <img
-                className="h-20"
+                className="aspect-video object-cover rounded-md shadow-sm"
                 src={item.background_image}
                 alt={item.name + " image"}
               />
-              {item.name}
+              <section className="p-2 flex flex-col h-full">
+                <span className="mt-2 w-full text-xl font-bold">
+                  {item.name}
+                </span>
+
+                <MetacriticScore
+                  score={item.metacritic}
+                  gameSlug={item.slug}></MetacriticScore>
+                <PlatformList platforms={item.platforms}></PlatformList>
+                <p className="text-xs opacity-50 flex w-full justify-end mt-auto">
+                  {new Date(item.released).getFullYear()}
+                </p>
+              </section>
             </li>
           );
         })}
